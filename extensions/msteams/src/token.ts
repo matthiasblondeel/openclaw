@@ -7,14 +7,14 @@ import {
 
 export type MSTeamsCredentials = {
   appId: string;
-  appPassword: string;
+  appPassword?: string;
   tenantId: string;
 };
 
 export function hasConfiguredMSTeamsCredentials(cfg?: MSTeamsConfig): boolean {
   return Boolean(
     normalizeSecretInputString(cfg?.appId) &&
-    hasConfiguredSecretInput(cfg?.appPassword) &&
+    (hasConfiguredSecretInput(cfg?.appPassword) || !cfg?.appPassword) &&
     normalizeSecretInputString(cfg?.tenantId),
   );
 }
@@ -27,12 +27,12 @@ export function resolveMSTeamsCredentials(cfg?: MSTeamsConfig): MSTeamsCredentia
     normalizeResolvedSecretInputString({
       value: cfg?.appPassword,
       path: "channels.msteams.appPassword",
-    }) || normalizeSecretInputString(process.env.MSTEAMS_APP_PASSWORD);
+    }) || normalizeSecretInputString(process.env.MSTEAMS_APP_PASSWORD) || undefined;
   const tenantId =
     normalizeSecretInputString(cfg?.tenantId) ||
     normalizeSecretInputString(process.env.MSTEAMS_TENANT_ID);
 
-  if (!appId || !appPassword || !tenantId) {
+  if (!appId || !tenantId) {
     return undefined;
   }
 

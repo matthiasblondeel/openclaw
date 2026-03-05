@@ -48,8 +48,8 @@ OpenClaw 将自动提供本地安装路径。
 ## 快速设置（初学者）
 
 1. 安装 Microsoft Teams 插件。
-2. 创建一个 **Azure Bot**（App ID + 客户端密钥 + 租户 ID）。
-3. 使用这些凭证配置 OpenClaw。
+2. 创建一个 **Azure Bot**（App ID + 租户 ID；客户端密钥可选）。
+3. 使用这些凭证配置 OpenClaw（通过托管标识实现无密码认证，或使用客户端密钥）。
 4. 通过公共 URL 或隧道暴露 `/api/messages`（默认端口 3978）。
 5. 安装 Teams 应用包并启动 Gateway 网关。
 
@@ -61,7 +61,8 @@ OpenClaw 将自动提供本地安装路径。
     msteams: {
       enabled: true,
       appId: "<APP_ID>",
-      appPassword: "<APP_PASSWORD>",
+      // appPassword 是可选的 — 使用托管标识（无密码）认证时可省略
+      // appPassword: "<APP_PASSWORD>",
       tenantId: "<TENANT_ID>",
       webhook: { port: 3978, path: "/api/messages" },
     },
@@ -179,9 +180,10 @@ OpenClaw 将自动提供本地安装路径。
 
 1. 前往你的 Azure Bot 资源 → **Configuration**
 2. 复制 **Microsoft App ID** → 这是你的 `appId`
-3. 点击 **Manage Password** → 前往应用注册
-4. 在 **Certificates & secrets** → **New client secret** → 复制 **Value** → 这是你的 `appPassword`
-5. 前往 **Overview** → 复制 **Directory (tenant) ID** → 这是你的 `tenantId`
+3. 前往 **Overview** → 复制 **Directory (tenant) ID** → 这是你的 `tenantId`
+4. **选择认证方式：**
+   - **托管标识（无密码，推荐）：** 无需客户端密钥。为机器人的托管标识分配适当权限，并在配置中省略 `appPassword`。
+   - **客户端密钥：** 点击 **Manage Password** → 前往应用注册 → **Certificates & secrets** → **New client secret** → 复制 **Value** → 这是你的 `appPassword`
 
 ### 步骤 3：配置消息端点
 
@@ -252,8 +254,8 @@ tailscale funnel 3978
 2. **机器人注册**
    - 创建一个 Azure Bot（见上文）并记录：
      - App ID
-     - 客户端密钥（App password）
      - 租户 ID（单租户）
+     - 客户端密钥（App password）— 仅在**不**使用托管标识时需要
 
 3. **Teams 应用清单**
    - 包含一个 `bot` 条目，其中 `botId = <App ID>`。
@@ -270,17 +272,18 @@ tailscale funnel 3978
      "msteams": {
        "enabled": true,
        "appId": "<APP_ID>",
-       "appPassword": "<APP_PASSWORD>",
        "tenantId": "<TENANT_ID>",
        "webhook": { "port": 3978, "path": "/api/messages" }
      }
    }
    ```
 
+   仅在使用客户端密钥认证（而非托管标识）时添加 `"appPassword": "<APP_PASSWORD>"`。
+
    你也可以使用环境变量代替配置键：
    - `MSTEAMS_APP_ID`
-   - `MSTEAMS_APP_PASSWORD`
    - `MSTEAMS_TENANT_ID`
+   - `MSTEAMS_APP_PASSWORD`（仅用于客户端密钥认证）
 
 5. **机器人端点**
    - 将 Azure Bot Messaging Endpoint 设置为：
@@ -455,7 +458,7 @@ Teams markdown 比 Slack 或 Discord 更有限：
 关键设置（共享渠道模式见 `/gateway/configuration`）：
 
 - `channels.msteams.enabled`：启用/禁用渠道。
-- `channels.msteams.appId`、`channels.msteams.appPassword`、`channels.msteams.tenantId`：机器人凭证。
+- `channels.msteams.appId`、`channels.msteams.tenantId`：机器人凭证（必填）。`channels.msteams.appPassword`：客户端密钥（可选 — 使用托管标识/无密码认证时可省略）。
 - `channels.msteams.webhook.port`（默认 `3978`）
 - `channels.msteams.webhook.path`（默认 `/api/messages`）
 - `channels.msteams.dmPolicy`：`pairing | allowlist | open | disabled`（默认：pairing）

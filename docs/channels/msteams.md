@@ -41,8 +41,8 @@ Details: [Plugins](/tools/plugin)
 ## Quick setup (beginner)
 
 1. Install the Microsoft Teams plugin.
-2. Create an **Azure Bot** (App ID + client secret + tenant ID).
-3. Configure OpenClaw with those credentials.
+2. Create an **Azure Bot** (App ID + tenant ID; client secret optional).
+3. Configure OpenClaw with those credentials (passwordless via managed identity or with a client secret).
 4. Expose `/api/messages` (port 3978 by default) via a public URL or tunnel.
 5. Install the Teams app package and start the gateway.
 
@@ -54,7 +54,8 @@ Minimal config:
     msteams: {
       enabled: true,
       appId: "<APP_ID>",
-      appPassword: "<APP_PASSWORD>",
+      // appPassword is optional — omit for managed identity (passwordless) auth
+      // appPassword: "<APP_PASSWORD>",
       tenantId: "<TENANT_ID>",
       webhook: { port: 3978, path: "/api/messages" },
     },
@@ -174,9 +175,10 @@ Before configuring OpenClaw, you need to create an Azure Bot resource.
 
 1. Go to your Azure Bot resource → **Configuration**
 2. Copy **Microsoft App ID** → this is your `appId`
-3. Click **Manage Password** → go to the App Registration
-4. Under **Certificates & secrets** → **New client secret** → copy the **Value** → this is your `appPassword`
-5. Go to **Overview** → copy **Directory (tenant) ID** → this is your `tenantId`
+3. Go to **Overview** → copy **Directory (tenant) ID** → this is your `tenantId`
+4. **Choose an auth method:**
+   - **Managed identity (passwordless, recommended):** No client secret needed. Assign the bot's managed identity appropriate permissions and omit `appPassword` from config.
+   - **Client secret:** Click **Manage Password** → go to the App Registration → **Certificates & secrets** → **New client secret** → copy the **Value** → this is your `appPassword`
 
 ### Step 3: Configure Messaging Endpoint
 
@@ -247,8 +249,8 @@ This is often easier than hand-editing JSON manifests.
 2. **Bot registration**
    - Create an Azure Bot (see above) and note:
      - App ID
-     - Client secret (App password)
      - Tenant ID (single-tenant)
+     - Client secret (App password) — only needed if **not** using managed identity
 
 3. **Teams app manifest**
    - Include a `bot` entry with `botId = <App ID>`.
@@ -265,17 +267,18 @@ This is often easier than hand-editing JSON manifests.
      "msteams": {
        "enabled": true,
        "appId": "<APP_ID>",
-       "appPassword": "<APP_PASSWORD>",
        "tenantId": "<TENANT_ID>",
        "webhook": { "port": 3978, "path": "/api/messages" }
      }
    }
    ```
 
+   Add `"appPassword": "<APP_PASSWORD>"` only when using client secret auth instead of managed identity.
+
    You can also use environment variables instead of config keys:
    - `MSTEAMS_APP_ID`
-   - `MSTEAMS_APP_PASSWORD`
    - `MSTEAMS_TENANT_ID`
+   - `MSTEAMS_APP_PASSWORD` (only for client secret auth)
 
 5. **Bot endpoint**
    - Set the Azure Bot Messaging Endpoint to:
@@ -452,7 +455,7 @@ Teams markdown is more limited than Slack or Discord:
 Key settings (see `/gateway/configuration` for shared channel patterns):
 
 - `channels.msteams.enabled`: enable/disable the channel.
-- `channels.msteams.appId`, `channels.msteams.appPassword`, `channels.msteams.tenantId`: bot credentials.
+- `channels.msteams.appId`, `channels.msteams.tenantId`: bot credentials (required). `channels.msteams.appPassword`: client secret (optional — omit for managed identity / passwordless auth).
 - `channels.msteams.webhook.port` (default `3978`)
 - `channels.msteams.webhook.path` (default `/api/messages`)
 - `channels.msteams.dmPolicy`: `pairing | allowlist | open | disabled` (default: pairing)

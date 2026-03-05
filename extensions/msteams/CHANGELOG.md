@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.3.6
+
+### Features
+
+- Enable managed identity (MSI) passwordless authentication as an alternative to client secrets. `appPassword` is now optional across config, onboarding, env vars, and SDK auth.
+
+### Docs
+
+- Updated msteams channel documentation (EN + zh-CN) to reflect optional `appPassword` and managed identity auth flow.
+
 ## 2026.3.2
 
 ### Changes

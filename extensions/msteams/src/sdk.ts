@@ -14,7 +14,7 @@ export function buildMSTeamsAuthConfig(
 ): MSTeamsAuthConfig {
   return sdk.getAuthConfigWithDefaults({
     clientId: creds.appId,
-    clientSecret: creds.appPassword,
+    ...(creds.appPassword ? { clientSecret: creds.appPassword } : {}),
     tenantId: creds.tenantId,
   });
 }

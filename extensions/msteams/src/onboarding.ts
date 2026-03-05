@@ -67,7 +67,7 @@ function looksLikeGuid(value: string): boolean {
 
 async function promptMSTeamsCredentials(prompter: WizardPrompter): Promise<{
   appId: string;
-  appPassword: string;
+  appPassword?: string;
   tenantId: string;
 }> {
   const appId = String(
@@ -76,12 +76,19 @@ async function promptMSTeamsCredentials(prompter: WizardPrompter): Promise<{
       validate: (value) => (value?.trim() ? undefined : "Required"),
     }),
   ).trim();
-  const appPassword = String(
-    await prompter.text({
-      message: "Enter MS Teams App Password",
-      validate: (value) => (value?.trim() ? undefined : "Required"),
-    }),
-  ).trim();
+  const usePassword = await prompter.confirm({
+    message: "Use app password? (No = managed identity auth)",
+    initialValue: false,
+  });
+  let appPassword: string | undefined;
+  if (usePassword) {
+    appPassword = String(
+      await prompter.text({
+        message: "Enter MS Teams App Password",
+        validate: (value) => (value?.trim() ? undefined : "Required"),
+      }),
+    ).trim();
+  }
   const tenantId = String(
     await prompter.text({
       message: "Enter MS Teams Tenant ID",
@@ -158,9 +165,9 @@ async function noteMSTeamsCredentialHelp(prompter: WizardPrompter): Promise<void
   await prompter.note(
     [
       "1) Azure Bot registration → get App ID + Tenant ID",
-      "2) Add a client secret (App Password)",
+      "2) Choose auth: managed identity (passwordless) or client secret (App Password)",
       "3) Set webhook URL + messaging endpoint",
-      "Tip: you can also set MSTEAMS_APP_ID / MSTEAMS_APP_PASSWORD / MSTEAMS_TENANT_ID.",
+      "Tip: set MSTEAMS_APP_ID + MSTEAMS_TENANT_ID env vars. Add MSTEAMS_APP_PASSWORD only for password auth.",
       `Docs: ${formatDocsLink("/channels/msteams", "msteams")}`,
     ].join("\n"),
     "MS Teams credentials",
@@ -247,13 +254,12 @@ export const msteamsOnboardingAdapter: ChannelOnboardingAdapter = {
     const canUseEnv = Boolean(
       !hasConfigCreds &&
       normalizeSecretInputString(process.env.MSTEAMS_APP_ID) &&
-      normalizeSecretInputString(process.env.MSTEAMS_APP_PASSWORD) &&
       normalizeSecretInputString(process.env.MSTEAMS_TENANT_ID),
     );
 
     let next = cfg;
     let appId: string | null = null;
-    let appPassword: string | null = null;
+    let appPassword: string | undefined | null = null;
     let tenantId: string | null = null;
 
     if (!resolved && !hasConfigCreds) {
@@ -263,7 +269,7 @@ export const msteamsOnboardingAdapter: ChannelOnboardingAdapter = {
     if (canUseEnv) {
       const keepEnv = await prompter.confirm({
         message:
-          "MSTEAMS_APP_ID + MSTEAMS_APP_PASSWORD + MSTEAMS_TENANT_ID detected. Use env vars?",
+          "MSTEAMS_APP_ID + MSTEAMS_TENANT_ID detected. Use env vars?",
         initialValue: true,
       });
       if (keepEnv) {
@@ -289,7 +295,7 @@ export const msteamsOnboardingAdapter: ChannelOnboardingAdapter = {
       ({ appId, appPassword, tenantId } = await promptMSTeamsCredentials(prompter));
     }
 
-    if (appId && appPassword && tenantId) {
+    if (appId && tenantId) {
       next = {
         ...next,
         channels: {
@@ -298,7 +304,7 @@ export const msteamsOnboardingAdapter: ChannelOnboardingAdapter = {
             ...next.channels?.msteams,
             enabled: true,
             appId,
-            appPassword,
+            ...(appPassword ? { appPassword } : {}),
             tenantId,
           },
         },

@@ -40,6 +40,33 @@ describe("resolveMSTeamsCredentials", () => {
     });
   });
 
+  it("returns credentials without appPassword for MSI auth", () => {
+    const resolved = resolveMSTeamsCredentials({
+      appId: "app-id",
+      tenantId: "tenant-id",
+    });
+
+    expect(resolved).toEqual({
+      appId: "app-id",
+      appPassword: undefined,
+      tenantId: "tenant-id",
+    });
+  });
+
+  it("returns credentials from env vars without MSTEAMS_APP_PASSWORD", () => {
+    process.env.MSTEAMS_APP_ID = "env-app-id";
+    delete process.env.MSTEAMS_APP_PASSWORD;
+    process.env.MSTEAMS_TENANT_ID = "env-tenant-id";
+
+    const resolved = resolveMSTeamsCredentials({});
+
+    expect(resolved).toEqual({
+      appId: "env-app-id",
+      appPassword: undefined,
+      tenantId: "env-tenant-id",
+    });
+  });
+
   it("throws when appPassword remains an unresolved SecretRef object", () => {
     expect(() =>
       resolveMSTeamsCredentials({
@@ -68,5 +95,30 @@ describe("hasConfiguredMSTeamsCredentials", () => {
     });
 
     expect(configured).toBe(true);
+  });
+
+  it("returns true for MSI config without appPassword", () => {
+    const configured = hasConfiguredMSTeamsCredentials({
+      appId: "app-id",
+      tenantId: "tenant-id",
+    });
+
+    expect(configured).toBe(true);
+  });
+
+  it("returns false when appId is missing", () => {
+    const configured = hasConfiguredMSTeamsCredentials({
+      tenantId: "tenant-id",
+    });
+
+    expect(configured).toBe(false);
+  });
+
+  it("returns false when tenantId is missing", () => {
+    const configured = hasConfiguredMSTeamsCredentials({
+      appId: "app-id",
+    });
+
+    expect(configured).toBe(false);
   });
 });
